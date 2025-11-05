@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리반 랜덤 자리 배치</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+    <style>
+        /* 5. 디자인: 학교 교실 같은 디자인 */
+        :root {
+            --desk-color: #8D6E63; /* 나무 책상 색상 */
+            --chair-color: #A1887F; /* 의자 색상 */
+            --floor-color: #D7CCC8; /* 마루 바닥 색상 */
+            --board-color: #4CAF50; /* 칠판 색상 (녹색) */
+            --text-color: #212121;
+            --font-family: 'Nanum Pen Script', cursive; /* 칠판/손글씨 느낌 */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            color: var(--text-color);
+            overflow: hidden; /* 3. 화면 꽉 채우기 위해 스크롤 방지 */
+        }
+
+        /* 3. 화면을 꽉 채우는 섹션 (학교 교실 배경) */
+        .classroom-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--floor-color); /* 바닥 */
+            position: relative;
+        }
+
+        /* 칠판 */
+        .chalkboard {
+            position: absolute;
+            top: 5vh;
+            width: 80%;
+            max-width: 800px;
+            height: 15vh;
+            background-color: var(--board-color);
+            border: 15px solid #795548; /* 나무 테두리 */
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            padding: 10px;
+        }
+
+        .chalkboard h1 {
+            font-size: 3em;
+            margin: 0;
+            line-height: 1;
+        }
+
+        /* 책상 배치 그리드 (5x5) */
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 가로 5칸 */
+            gap: 20px 30px; /* 세로/가로 간격 */
+            width: 90%;
+            max-width: 1000px;
+            margin-top: 25vh; /* 칠판 아래 배치 */
+            perspective: 1000px; /* 입체감 부여 */
+            transform-style: preserve-3d;
+        }
+
+        /* 책상 스타일 */
+        .desk {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* 정사각형 유지 */
+            background-color: var(--desk-color);
+            border: 3px solid #6D4C41;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
+            box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+            transform: rotateX(10deg); /* 교실 책상 입체감 */
+            transition: transform 0.3s, background-color 0.3s;
+        }
+
+        .desk::after {
+            /* 의자 표현 */
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            width: 60%;
+            height: 15px;
+            background-color: var(--chair-color);
+            border-radius: 5px 5px 0 0;
+            opacity: 0.8;
+        }
+
+        /* 2. 버튼 스타일 */
+        .random-button {
+            position: absolute;
+            bottom: 3vh;
+            padding: 15px 30px;
+            font-family: var(--font-family);
+            font-size: 2em;
+            background-color: #FFC107; /* 밝은 노란색 */
+            color: var(--text-color);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px #FFA000;
+            transition: background-color 0.1s, box-shadow 0.1s, transform 0.1s;
+            z-index: 10;
+        }
+
+        .random-button:active {
+            box-shadow: 0 0 #FFA000;
+            transform: translateY(4px);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="classroom-container">
+        
+        <div class="chalkboard">
+            <h1>랜덤 자리 배치 결과 🪑</h1>
+            <p id="info-text" style="font-size: 1.5em; color: #DCEDC8;">버튼을 눌러 배치를 시작하세요!</p>
+        </div>
+
+        <div id="seatGrid" class="seat-grid">
+            </div>
+
+        <button id="randomizeButton" class="random-button">
+            ✨ 자리 랜덤 배치 시작 ✨
+        </button>
+
+    </div>
+
+    <script>
+        // 25개 좌석을 배치하는 JavaScript 로직
+        const seatGrid = document.getElementById('seatGrid');
+        const randomizeButton = document.getElementById('randomizeButton');
+        const infoText = document.getElementById('info-text');
+
+        // 초기 학생 이름 배열 (총 25명 필요)
+        const students = [
+            "김민준", "이서연", "박도윤", "정하윤", "최지호",
+            "강예은", "조승우", "윤채원", "장현우", "임지아",
+            "한준서", "오서현", "서민재", "신다인", "권유진",
+            "송시우", "백소율", "배은우", "홍나연", "황주원",
+            "문지윤", "양성민", "고아림", "유태양", "전수아"
+        ];
+
+        const totalSeats = 25;
+
+        // 1. 초기 좌석을 생성하는 함수
+        function createInitialSeats() {
+            for (let i = 0; i < totalSeats; i++) {
+                const desk = document.createElement('div');
+                desk.classList.add('desk');
+                desk.textContent = `자리 ${i + 1}`; // 초기 텍스트
+                seatGrid.appendChild(desk);
+            }
+        }
+
+        // 배열 섞기 함수 (Fisher-Yates 알고리즘)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 2. 랜덤 배치 실행 함수
+        function randomizeSeats() {
+            // 학생 이름 배열 복사 후 섞기
+            const shuffledStudents = [...students];
+            shuffleArray(shuffledStudents);
+            
+            const desks = seatGrid.querySelectorAll('.desk');
+            
+            if (desks.length !== totalSeats) {
+                 // 좌석이 초기화되지 않은 경우를 대비 (safety check)
+                 seatGrid.innerHTML = '';
+                 createInitialSeats();
+                 randomizeSeats(); // 재귀 호출
+                 return;
+            }
+
+            // 책상에 이름 배치
+            desks.forEach((desk, index) => {
+                // 부드러운 전환을 위해 잠시 텍스트를 비우고 클래스를 추가
+                desk.style.transition = 'none'; // 전환 효과 일시 중지
+                desk.textContent = '';
+                desk.style.backgroundColor = 'var(--chair-color)';
+
+                // 잠시 후 이름과 색상 복구 (랜덤 배치 애니메이션 효과)
+                setTimeout(() => {
+                    desk.style.transition = 'transform 0.5s, background-color 0.5s';
+                    desk.textContent = shuffledStudents[index];
+                    desk.style.backgroundColor = var;
+                }, index * 20); // 순차적으로 나타나게 딜레이 설정
+            });
+            
+            infoText.textContent = '새로운 자리 배치가 완료되었습니다! 😄';
+        }
+
+        // 페이지 로드 시 초기 좌석 생성
+        createInitialSeats();
+
+        // 버튼 클릭 이벤트 연결
+        randomizeButton.addEventListener('click', randomizeSeats);
+        
+        // 초기 텍스트 설정
+        infoText.textContent = '총 25명, 가로 5 x 세로 5 배치입니다.';
+    </script>
+
+</body>
+</html>
